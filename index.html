@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toni Sastre Pieras | Criminología</title>
+  <style>
+    /* ==========================================================================
+       VARIABLES Y CONFIGURACIÓN BASE
+       ========================================================================== */
+    :root {
+      --bg-deep: #090d16;
+      --bg-surface: rgba(15, 22, 36, 0.72);
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-glow: rgba(56, 189, 248, 0.35);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-indigo: #6366f1;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       FONDO FORENSE Y EFECTOS AMBIENTALES
+       ========================================================================== */
+    .viewport-wrapper {
+      position: relative;
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem 1rem;
+      perspective: 1200px;
+      overflow: hidden;
+    }
+
+    /* Cuadrícula técnica sutil */
+    .forensic-grid {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 88%);
+      -webkit-mask-image: radial-gradient(circle at center, black 35%, transparent 88%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Resplandores ambientales */
+    .ambient-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+    }
+
+    .orb-1 {
+      width: 340px;
+      height: 340px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.28), transparent 70%);
+      top: -80px;
+      left: -60px;
+      animation: floatSlow 12s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: 380px;
+      height: 380px;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.24), transparent 70%);
+      bottom: -100px;
+      right: -80px;
+      animation: floatSlow 15s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes floatSlow {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(25px, 20px) scale(1.08); }
+    }
+
+    /* ==========================================================================
+       TARJETA DE PRESENTACIÓN 3D (GLASSMORPHISM)
+       ========================================================================== */
+    .card-container {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 440px;
+      transform-style: preserve-3d;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .id-card {
+      position: relative;
+      background: var(--bg-surface);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      padding: 2rem 1.75rem;
+      box-shadow: 
+        0 25px 50px -12px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    /* Reflejo dinámico que sigue al cursor */
+    .cursor-spotlight {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        420px circle at var(--mouse-x, 50%) var(--mouse-y, 20%),
+        rgba(56, 189, 248, 0.13),
+        transparent 65%
+      );
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      z-index: 1;
+    }
+
+    .id-card:hover .cursor-spotlight {
+      opacity: 1;
+    }
+
+    /* Marcas de esquina estilo visor forense */
+    .corner-mark {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-color: rgba(56, 189, 248, 0.38);
+      border-style: solid;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .corner-tl { top: 14px; left: 14px; border-width: 1.5px 0 0 1.5px; border-top-left-radius: 4px; }
+    .corner-tr { top: 14px; right: 14px; border-width: 1.5px 1.5px 0 0; border-top-right-radius: 4px; }
+    .corner-bl { bottom: 14px; left: 14px; border-width: 0 0 1.5px 1.5px; border-bottom-left-radius: 4px; }
+    .corner-br { bottom: 14px; right: 14px; border-width: 0 1.5px 1.5px 0; border-bottom-right-radius: 4px; }
+
+    .card-content {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* ==========================================================================
+       CABECERA DE IDENTIFICACIÓN
+       ========================================================================== */
+    .top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: #34d399;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: pulseDot 2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    /* Avatar con anillo de huella dactilar SVG */
+    .profile-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 1rem;
+    }
+
+    .avatar-ring {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(99, 102, 241, 0.2));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 30px rgba(56, 189, 248, 0.15);
+    }
+
+    .avatar-inner {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: #0c1322;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .fingerprint-svg {
+      width: 48px;
+      height: 48px;
+      stroke: var(--accent-cyan);
+      opacity: 0.9;
+      transition: transform 0.4s ease, stroke 0.3s ease;
+    }
+
+    .avatar-ring:hover .fingerprint-svg {
+      transform: scale(1.08);
+      stroke: #7dd3fc;
+    }
+
+    /* Línea de escaneo sutil sobre el avatar */
+    .scan-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+      box-shadow: 0 0 8px var(--accent-cyan);
+      animation: scanSweep 3.6s ease-in-out infinite;
+      opacity: 0.75;
+    }
+
+    @keyframes scanSweep {
+      0%, 100% { top: 15%; opacity: 0.2; }
+      50% { top: 85%; opacity: 0.9; }
+    }
+
+    .identity-info h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.45rem;
+    }
+
+    .degree-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.38rem 0.95rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #7dd3fc;
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .bio-summary {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      max-width: 34ch;
+      margin: 0.25rem auto 0;
+    }
+
+    /* ==========================================================================
+       SEPARADOR TÉCNICO
+       ========================================================================== */
+    .divider {
+      height: 1px;
+      width: 100%;
+      background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.2), transparent);
+    }
+
+    /* ==========================================================================
+       BOTONES DE ACCIÓN INTERACTIVOS
+       ========================================================================== */
+    .actions-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .instagram-row {
+      display: flex;
+      gap: 0.6rem;
+      width: 100%;
+    }
+
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      border: none;
+      border-radius: 14px;
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Botón principal Instagram */
+    .btn-instagram {
+      flex: 1;
+      padding: 0.85rem 1.15rem;
+      color: #ffffff;
+      background: linear-gradient(135deg, #833ab4 0%, #fd1d1d 55%, #fcb045 100%);
+      box-shadow: 0 8px 20px -6px rgba(225, 48, 108, 0.45);
+      overflow: hidden;
+    }
+
+    .btn-instagram::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.18), transparent);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .btn-instagram:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -6px rgba(225, 48, 108, 0.6);
+    }
+
+    .btn-instagram:hover::before {
+      opacity: 1;
+    }
+
+    /* Botón secundario copiar usuario */
+    .btn-copy {
+      padding: 0.85rem 0.95rem;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .btn-copy:hover {
+      background: rgba(51, 65, 85, 0.85);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--accent-cyan);
+      transform: translateY(-2px);
+    }
+
+    .btn-copy.copied {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #34d399;
+    }
+
+    /* Botón Expediente Confidencial / Mensaje Secreto */
+    .btn-secret {
+      width: 100%;
+      padding: 0.85rem 1.15rem;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #e2e8f0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .btn-secret:hover {
+      background: rgba(30, 41, 59, 0.9);
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .btn-secret.unlocked {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.08);
+      color: #fcd34d;
+    }
+
+    /* ==========================================================================
+       PANEL SECRETO DESPLEGABLE CON ANIMACIÓN DE DESCIFRADO
+       ========================================================================== */
+    .secret-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, margin-top 0.3s ease;
+      opacity: 0;
+      margin-top: 0;
+    }
+
+    .secret-drawer.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-top: 0.35rem;
+    }
+
+    .secret-drawer-inner {
+      overflow: hidden;
+    }
+
+    .classified-box {
+      background: rgba(7, 11, 20, 0.88);
+      border: 1px dashed rgba(245, 158, 11, 0.42);
+      border-radius: 16px;
+      padding: 1.1rem 1.15rem;
+      position: relative;
+    }
+
+    .classified-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.6rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      color: var(--accent-amber);
+      text-transform: uppercase;
+    }
+
+    .classified-tag {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .secret-message-text {
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+      min-height: 4.2em;
+    }
+
+    .secret-signature {
+      margin-top: 0.75rem;
+      padding-top: 0.6rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* ==========================================================================
+       PIE DE TARJETA Y NOTIFICACIÓN TOAST
+       ========================================================================== */
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      padding-top: 0.25rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #f8fafc;
+      padding: 0.65rem 1.15rem;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 50;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ==========================================================================
+       RESPONSIVE PARA MÓVILES PEQUEÑOS
+       ========================================================================== */
+    @media (max-width: 420px) {
+      .id-card {
+        padding: 1.65rem 1.25rem;
+        border-radius: 20px;
+      }
+
+      .identity-info h1 {
+        font-size: 1.45rem;
+      }
+
+      .btn {
+        font-size: 0.88rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card-container, .scan-line, .ambient-orb, .status-dot {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport-wrapper" id="viewport">
+    <!-- Fondo con cuadrícula forense y resplandores -->
+    <div class="forensic-grid" aria-hidden="true"></div>
+    <div class="ambient-orb orb-1" aria-hidden="true"></div>
+    <div class="ambient-orb orb-2" aria-hidden="true"></div>
+
+    <!-- Contenedor con perspectiva 3D -->
+    <main class="card-container" id="cardContainer">
+      <article class="id-card" id="idCard">
+        <!-- Iluminación dinámica del cursor -->
+        <div class="cursor-spotlight" id="spotlight" aria-hidden="true"></div>
+
+        <!-- Marcas técnicas de esquina -->
+        <span class="corner-mark corner-tl" aria-hidden="true"></span>
+        <span class="corner-mark corner-tr" aria-hidden="true"></span>
+        <span class="corner-mark corner-bl" aria-hidden="true"></span>
+        <span class="corner-mark corner-br" aria-hidden="true"></span>
+
+        <div class="card-content">
+          <!-- Cabecera de registro -->
+          <header class="top-meta">
+            <span>ID // TSP-CRIM</span>
+            <span class="status-pill">
+              <span class="status-dot"></span>
+              Perfil Verificado
+            </span>
+          </header>
+
+          <!-- Identidad principal -->
+          <section class="profile-header">
+            <div class="avatar-ring" title="Identificación Biométrica">
+              <div class="avatar-inner">
+                <div class="scan-line" aria-hidden="true"></div>
+                <!-- Icono SVG Huella Dactilar -->
+                <svg class="fingerprint-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+                  <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+                  <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
+                  <path d="M2 12a10 10 0 0 1 18-6" />
+                  <path d="M2 16h.01" />
+                  <path d="M21.8 16c.2-2 .131-5.354 0-6" />
+                  <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
+                  <path d="M8.65 22c.21-.66.45-1.32.57-2" />
+                  <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
+                </svg>
+              </div>
+            </div>
+
+            <div class="identity-info">
+              <h1>Toni Sastre Pieras</h1>
+              <div class="degree-badge">
+                <!-- Icono SVG Escudo / Análisis -->
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <circle cx="12" cy="11" r="2.5" />
+                </svg>
+                <span>Criminología</span>
+              </div>
+              <p class="bio-summary">
+                Análisis conductual, investigación criminológica y comprensión rigurosa de la evidencia y la justicia.
+              </p>
+            </div>
+          </section>
+
+          <div class="divider" role="separator"></div>
+
+          <!-- Botones interactivos -->
+          <section class="actions-group" aria-label="Enlaces y acciones interactivas">
+            <div class="instagram-row">
+              <a
+                href="https://www.instagram.com/toniisaastree/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-instagram"
+                aria-label="Abrir perfil de Instagram de Toni Sastre Pieras en una nueva pestaña"
+              >
+                <!-- Icono SVG Instagram -->
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                </svg>
+                <span>Instagram</span>
+                <!-- Icono enlace externo -->
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.85;" aria-hidden="true">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                  <polyline points="15 3 21 3 21 9" />
+                  <line x1="10" y1="14" x2="21" y2="3" />
+                </svg>
+              </a>
+
+              <button
+                type="button"
+                class="btn btn-copy"
+                id="copyHandleBtn"
+                title="Copiar usuario @toniisaastree"
+                aria-label="Copiar usuario @toniisaastree al portapapeles"
+              >
+                <!-- Icono Copiar -->
+                <svg id="copyIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <!-- Icono Check (oculto inicialmente) -->
+                <svg id="checkIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display: none;" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Botón de Mensaje Secreto / Expediente Confidencial -->
+            <button
+              type="button"
+              class="btn btn-secret"
+              id="secretToggleBtn"
+              aria-expanded="false"
+              aria-controls="secretDrawer"
+            >
+              <!-- Candado cerrado -->
+              <svg id="lockClosedIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <!-- Candado abierto -->
+              <svg id="lockOpenIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+              </svg>
+              <span id="secretBtnLabel">Desbloquear mensaje secreto</span>
+            </button>
+
+            <!-- Panel desplegable del expediente secreto -->
+            <div class="secret-drawer" id="secretDrawer" aria-hidden="true">
+              <div class="secret-drawer-inner">
+                <div class="classified-box">
+                  <div class="classified-header">
+                    <span class="classified-tag">EXPEDIENTE CONFIDENCIAL</span>
+                    <span id="cipherStatus">DESCIFRADO</span>
+                  </div>
+                  <p class="secret-message-text" id="secretMessageText"></p>
+                  <div class="secret-signature">
+                    <span>@toniisaastree</span>
+                    <span>EVIDENCIA #01</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Pie técnico -->
+          <footer class="card-footer">
+            <span>DIGITAL ID CARD</span>
+            <span>@toniisaastree</span>
+          </footer>
+        </div>
+      </article>
+    </main>
+
+    <!-- Notificación flotante -->
+    <div class="toast" id="toastNotification" role="status" aria-live="polite">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+      <span>Usuario <strong>@toniisaastree</strong> copiado</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Referencias del DOM
+      const cardContainer = document.getElementById('cardContainer');
+      const idCard = document.getElementById('idCard');
+      const copyHandleBtn = document.getElementById('copyHandleBtn');
+      const copyIcon = document.getElementById('copyIcon');
+      const checkIcon = document.getElementById('checkIcon');
+      const toastNotification = document.getElementById('toastNotification');
+
+      const secretToggleBtn = document.getElementById('secretToggleBtn');
+      const secretBtnLabel = document.getElementById('secretBtnLabel');
+      const lockClosedIcon = document.getElementById('lockClosedIcon');
+      const lockOpenIcon = document.getElementById('lockOpenIcon');
+      const secretDrawer = document.getElementById('secretDrawer');
+      const secretMessageText = document.getElementById('secretMessageText');
+      const cipherStatus = document.getElementById('cipherStatus');
+
+      // Mensaje secreto temático de criminología
+      const SECRET_MESSAGE =
+        "«Cada detalle deja un rastro y cada conducta cuenta una historia. Gracias por escanear mi tarjeta; si te apasiona la criminología o quieres conectar, escríbeme por Instagram.»";
+
+      let isSecretOpen = false;
+      let decryptInterval = null;
+      let toastTimeout = null;
+
+      /* ========================================================================
+         1. EFECTO 3D SUAVE E ILUMINACIÓN QUE SIGUE AL CURSOR
+         ======================================================================== */
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (!prefersReducedMotion) {
+        idCard.addEventListener('mousemove', function (e) {
+          const rect = idCard.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+
+          // Actualizar posición del foco de luz
+          idCard.style.setProperty('--mouse-x', `${x}px`);
+          idCard.style.setProperty('--mouse-y', `${y}px`);
+
+          // Calcular inclinación 3D sutil (máximo ±5.5 grados)
+          const centerX = rect.width / 2;
+          const centerY = rect.height / 2;
+          const rotateX = ((y - centerY) / centerY) * -5.5;
+          const rotateY = ((x - centerX) / centerX) * 5.5;
+
+          cardContainer.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
+        });
+
+        idCard.addEventListener('mouseleave', function () {
+          cardContainer.style.transform = 'rotateX(0deg) rotateY(0deg)';
+        });
+      }
+
+      /* ========================================================================
+         2. COPIAR USUARIO DE INSTAGRAM (@toniisaastree)
+         ======================================================================== */
+      function showToast() {
+        toastNotification.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastNotification.classList.remove('show');
+        }, 2400);
+      }
+
+      function copyToClipboard(text) {
+        // Método compatible con todos los navegadores e iframes
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        tempInput.setAttribute('readonly', '');
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        try {
+          document.execCommand('copy');
+        } catch (err) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(() => {});
+          }
+        }
+        document.body.removeChild(tempInput);
+      }
+
+      copyHandleBtn.addEventListener('click', function () {
+        copyToClipboard('@toniisaastree');
+        copyHandleBtn.classList.add('copied');
+        copyIcon.style.display = 'none';
+        checkIcon.style.display = 'block';
+        showToast();
+
+        setTimeout(() => {
+          copyHandleBtn.classList.remove('copied');
+          copyIcon.style.display = 'block';
+          checkIcon.style.display = 'none';
+        }, 2000);
+      });
+
+      /* ========================================================================
+         3. ANIMACIÓN DE DESCIFRADO PARA EL MENSAJE SECRETO
+         ======================================================================== */
+      function animateDecryption(targetText, element) {
+        clearInterval(decryptInterval);
+        const cipherChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+<>';
+        let iteration = 0;
+        const totalLength = targetText.length;
+
+        cipherStatus.textContent = 'DESCIFRANDO...';
+
+        decryptInterval = setInterval(() => {
+          element.textContent = targetText
+            .split('')
+            .map((char, index) => {
+              if (char === ' ' || char === '\n') return char;
+              if (index < iteration) {
+                return targetText[index];
+              }
+              return cipherChars[Math.floor(Math.random() * cipherChars.length)];
+            })
+            .join('');
+
+          iteration += 3;
+
+          if (iteration >= totalLength) {
+            clearInterval(decryptInterval);
+            element.textContent = targetText;
+            cipherStatus.textContent = 'ACCESO CONCEDIDO';
+          }
+        }, 22);
+      }
+
+      secretToggleBtn.addEventListener('click', function () {
+        isSecretOpen = !isSecretOpen;
+
+        secretToggleBtn.setAttribute('aria-expanded', String(isSecretOpen));
+        secretDrawer.setAttribute('aria-hidden', String(!isSecretOpen));
+
+        if (isSecretOpen) {
+          secretDrawer.classList.add('open');
+          secretToggleBtn.classList.add('unlocked');
+          secretBtnLabel.textContent = 'Ocultar expediente confidencial';
+          lockClosedIcon.style.display = 'none';
+          lockOpenIcon.style.display = 'block';
+          animateDecryption(SECRET_MESSAGE, secretMessageText);
+        } else {
+          clearInterval(decryptInterval);
+          secretDrawer.classList.remove('open');
+          secretToggleBtn.classList.remove('unlocked');
+          secretBtnLabel.textContent = 'Desbloquear mensaje secreto';
+          lockClosedIcon.style.display = 'block';
+          lockOpenIcon.style.display = 'none';
+          setTimeout(() => {
+            if (!isSecretOpen) secretMessageText.textContent = '';
+          }, 350);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
